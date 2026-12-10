@@ -14,6 +14,7 @@ public class SpawnFish : MonoBehaviour
 
     //debug --
     InputAction interactAction;
+    InputAction deleteAction;
     //--
 
 
@@ -24,6 +25,7 @@ public class SpawnFish : MonoBehaviour
 
         // debug--
             interactAction = InputSystem.actions.FindAction("Interact");
+            deleteAction = InputSystem.actions.FindAction("Previous");  
         //
     }
 
@@ -31,11 +33,17 @@ public class SpawnFish : MonoBehaviour
     private void Update()
     {
         bool ifInteract = interactAction.WasPressedThisFrame();
+        bool ifDelete = deleteAction.WasPressedThisFrame();
 
         if (ifInteract)
         {
             FishData newFishData = FishGenerator.Instance.OnSuccess(1f);
             SpawnFishRandomColor(newFishData);
+        }
+
+        if (ifDelete)
+        {
+            RemoveAllFish();
         }
     }
 
@@ -85,5 +93,22 @@ public class SpawnFish : MonoBehaviour
         if (availableSpaces.Count <= 0) return;
         BaseFish tmpFish = PlaceFish(newFishData);
         tmpFish.SetColors(Random.ColorHSV(), Random.ColorHSV(), Random.ColorHSV());
+    }
+
+    public void RemoveAllFish()
+    {
+        InitAvailableSpaces(5);
+
+        List<BaseFish> tmpFishList = FishTank.Instance.currFishList;
+
+        FishTank.Instance.currFishList = new();
+
+        for (int i = 0; i < tmpFishList.Count; i++)
+        {
+            BaseFish tmpFish = tmpFishList[i];
+            Destroy(tmpFish.gameObject);
+        }
+
+        FishTank.Instance.EmptyTank();
     }
 }

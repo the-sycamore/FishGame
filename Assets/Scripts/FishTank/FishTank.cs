@@ -45,4 +45,9 @@ public class FishTank : MonoBehaviour
         return tankBackground.localScale.x;
     }
 
+    public void EmptyTank()
+    {
+        currCapacity = maxCapacity;
+    }
+
 }
