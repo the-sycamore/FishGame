@@ -10,7 +10,8 @@ public class MusicManager : MonoBehaviour
 {
     List<SongData> songs = new List<SongData>();
     string libraryPath;
-    int streamHandle = 0; 
+    int streamHandle = 0;
+    [SerializeField] MusicAnalyzer musicAnalyzer;
 
     void Awake()
     {
@@ -79,13 +80,8 @@ public class MusicManager : MonoBehaviour
             fileName = Path.GetFileName(destinationPath)
         });
 
-        // attaches song list to lib data
-        SongLibrary libraryData = new SongLibrary { songs = songs };
-
-        // save the updated list
-        string json = JsonUtility.ToJson(libraryData);
-        File.WriteAllText(libraryPath, json);
-
+        SaveLibrary();
+       
         // debug
         Debug.Log("Added song: " + songs[songs.Count - 1].title);
         Debug.Log("Songs in library: " + songs.Count);
@@ -97,13 +93,23 @@ public class MusicManager : MonoBehaviour
 
         // for now select the first song in a non empty list of songs 
         // create its file path
+        // main logic worked on is here
         if(songs.Count > 0) {
 
             SongData songSelected = songs[0];
             string audioFilePath = Path.Combine(Application.persistentDataPath, songSelected.fileName);
             Debug.Log(audioFilePath);
             Debug.Log(File.Exists(audioFilePath));
+            float bpm = musicAnalyzer.AnalyzeSong(audioFilePath);
+
+            if (bpm > 0)
+            {
+                songSelected.bpm = bpm;
+                SaveLibrary();
+            }
+
             SongPlayer(audioFilePath);
+            
 
         } else {
             return;
@@ -139,5 +145,13 @@ public class MusicManager : MonoBehaviour
         Bass.Free();
     }
 
+    void SaveLibrary()
+    {
+        // attaches song list to lib data
+        SongLibrary libraryData = new SongLibrary { songs = songs };
 
+        // save the updated list
+        string json = JsonUtility.ToJson(libraryData);
+        File.WriteAllText(libraryPath, json);
+    }
 }
