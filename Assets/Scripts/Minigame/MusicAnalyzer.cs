@@ -1,10 +1,16 @@
 using ManagedBass;
 using ManagedBass.Fx;
+using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class MusicAnalyzer : MonoBehaviour
 {
-    public float AnalyzeSong(string audioFilePath) {
+    public float AnalyzeSong(string audioFilePath, out List<float> timestamps) {
+
+        // beat times list
+        List<float> detectedTimestamps = new List<float>();
+        timestamps = detectedTimestamps;
 
         // get song without playing it 
         int handle = Bass.CreateStream(audioFilePath, Flags: BassFlags.Decode);
@@ -28,6 +34,12 @@ public class MusicAnalyzer : MonoBehaviour
             float bpm = BassFx.BPMDecodeGet(handle, 0, lengthSeconds, 0, BassFlags.Default, null);
             if (bpm <= 0) return -1f;
 
+            // get beats
+            bool beatsFound = BassFx.BPMBeatDecodeGet(handle, 0, lengthSeconds, BassFlags.Default, (channel, beatPosition, user) => { detectedTimestamps.Add((float)beatPosition); });
+
+            if (!beatsFound) return -1f;
+
+            Debug.Log("Detected beats: " + timestamps.Count);
 
             Debug.Log("BPM: " + bpm);
             return bpm;
@@ -36,7 +48,7 @@ public class MusicAnalyzer : MonoBehaviour
 
             // release stream and analysis
             if (bpmAnalysisStart) BassFx.BPMFree(handle);
-
+            BassFx.BPMBeatFree(handle);
             Bass.StreamFree(handle);
 
         }

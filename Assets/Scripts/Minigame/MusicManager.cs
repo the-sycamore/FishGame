@@ -100,11 +100,12 @@ public class MusicManager : MonoBehaviour
             string audioFilePath = Path.Combine(Application.persistentDataPath, songSelected.fileName);
             Debug.Log(audioFilePath);
             Debug.Log(File.Exists(audioFilePath));
-            float bpm = musicAnalyzer.AnalyzeSong(audioFilePath);
+            float bpm = musicAnalyzer.AnalyzeSong(audioFilePath, out List<float> timestamps);
 
             if (bpm > 0)
             {
                 songSelected.bpm = bpm;
+                songSelected.timestamps = timestamps;
                 SaveLibrary();
             }
 
