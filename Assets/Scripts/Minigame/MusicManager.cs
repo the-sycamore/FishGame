@@ -1,3 +1,4 @@
+using ManagedBass;
 using SimpleFileBrowser;
 using System.Collections;
 using System.Collections.Generic;
@@ -8,12 +9,13 @@ using static UnityEngine.Rendering.DebugUI;
 public class MusicManager : MonoBehaviour
 {
     List<SongData> songs = new List<SongData>();
-    string libraryPath; 
+    string libraryPath;
+    int streamHandle = 0; 
 
     void Awake()
     {
         // write persistent library json path
-        libraryPath = Path.Combine(Application.persistentDataPath,"song-library.json");
+        libraryPath = Path.Combine(Application.persistentDataPath, "song-library.json");
 
         // load existing songs
         if (File.Exists(libraryPath))
@@ -26,6 +28,13 @@ public class MusicManager : MonoBehaviour
         }
 
         Debug.Log("Songs loaded: " + songs.Count);
+
+        // init audio output library
+        bool result = Bass.Init();
+        if (!result)
+        {
+            Debug.Log(Bass.LastError);
+        }
     }
 
     public void ImportMusic() {
@@ -83,6 +92,52 @@ public class MusicManager : MonoBehaviour
 
     }
 
+    // when a song is selected to be played
+    public void SongSelector() {
+
+        // for now select the first song in a non empty list of songs 
+        // create its file path
+        if(songs.Count > 0) {
+
+            SongData songSelected = songs[0];
+            string audioFilePath = Path.Combine(Application.persistentDataPath, songSelected.fileName);
+            Debug.Log(audioFilePath);
+            Debug.Log(File.Exists(audioFilePath));
+            SongPlayer(audioFilePath);
+
+        } else {
+            return;
+        }
+
+    }
+
+    // plays the song
+    void SongPlayer(string audioFilePath) {
+
+        // close stream if prev song still playing
+        if (streamHandle != 0) Bass.StreamFree(streamHandle);
+
+        // open the file
+        streamHandle = Bass.CreateStream(audioFilePath);
+        if (streamHandle == 0) {
+            Debug.Log(Bass.LastError);
+            return;
+        }
+
+        // play the file
+        Bass.ChannelPlay(streamHandle);
+
+        
+    }
+
+    // stop the stream and destroy 
+    void OnDestroy()
+    {
+        if (streamHandle != 0)
+            Bass.StreamFree(streamHandle);
+
+        Bass.Free();
+    }
 
 
 }

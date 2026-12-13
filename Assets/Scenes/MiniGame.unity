@@ -254,7 +254,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 890369374}
         m_TargetAssemblyTypeName: MusicManager, Assembly-CSharp
-        m_MethodName: ImportMusic
+        m_MethodName: SongSelector
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
