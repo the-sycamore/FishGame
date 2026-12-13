@@ -12,6 +12,9 @@ public class MusicManager : MonoBehaviour
     string libraryPath;
     int streamHandle = 0;
     [SerializeField] MusicAnalyzer musicAnalyzer;
+    [SerializeField] MiniGameManager miniGameManager;
+
+    SongData selectedSong;
 
     void Awake()
     {
@@ -24,8 +27,9 @@ public class MusicManager : MonoBehaviour
             string json = File.ReadAllText(libraryPath);
             SongLibrary libraryData = JsonUtility.FromJson<SongLibrary>(json);
 
-            if (libraryData?.songs != null)
+            if (libraryData != null && libraryData.songs != null) {
                 songs = libraryData.songs;
+            }
         }
 
         Debug.Log("Songs loaded: " + songs.Count);
@@ -66,24 +70,43 @@ public class MusicManager : MonoBehaviour
         // dupe check only replaces file no new json entry
         string fileName = Path.GetFileName(destinationPath);
 
-        if (songs.Exists(song =>
-            string.Equals(song.fileName, fileName, System.StringComparison.OrdinalIgnoreCase)))
-        {
-            Debug.Log("Replaced existing song file: " + fileName);
-            return;
-        }
+        // check if entry already exists in library
+        SongData song = songs.Find(existingSong =>
+        string.Equals(
+               existingSong.fileName,
+               fileName,
+               System.StringComparison.OrdinalIgnoreCase
+            ));
 
         // make a songdata object and add to the list of songs
-        songs.Add(new SongData
+        if (song == null)
         {
-            title = Path.GetFileNameWithoutExtension(filePath),
-            fileName = Path.GetFileName(destinationPath)
-        });
+            song = new SongData
+            {
+                title = Path.GetFileNameWithoutExtension(filePath),
+                fileName = Path.GetFileName(destinationPath)
+            };
+
+            songs.Add(song);
+        }
+
+        // get bpm and beat timestamps
+        float bpm = musicAnalyzer.AnalyzeSong(destinationPath, out List<float> timestamps);
+        
+        if (bpm > 0)
+        {
+            song.bpm = bpm;
+            song.timestamps = timestamps;
+            
+        } else {
+            song.bpm = 0;
+            song.timestamps = new List<float>();
+        }
 
         SaveLibrary();
-       
+
         // debug
-        Debug.Log("Added song: " + songs[songs.Count - 1].title);
+        Debug.Log("Added song: " + song.title);
         Debug.Log("Songs in library: " + songs.Count);
 
     }
@@ -92,27 +115,15 @@ public class MusicManager : MonoBehaviour
     public void SongSelector() {
 
         // for now select the first song in a non empty list of songs 
-        // create its file path
-        // main logic worked on is here
+ 
         if(songs.Count > 0) {
 
-            SongData songSelected = songs[0];
-            string audioFilePath = Path.Combine(Application.persistentDataPath, songSelected.fileName);
-            Debug.Log(audioFilePath);
-            Debug.Log(File.Exists(audioFilePath));
-            float bpm = musicAnalyzer.AnalyzeSong(audioFilePath, out List<float> timestamps);
+            selectedSong = songs[0];
+            Debug.Log("Selected song: " + selectedSong.title);
 
-            if (bpm > 0)
-            {
-                songSelected.bpm = bpm;
-                songSelected.timestamps = timestamps;
-                SaveLibrary();
-            }
-
-            SongPlayer(audioFilePath);
-            
 
         } else {
+            Debug.Log("Import a song before selecting one.");
             return;
         }
 
@@ -154,5 +165,29 @@ public class MusicManager : MonoBehaviour
         // save the updated list
         string json = JsonUtility.ToJson(libraryData);
         File.WriteAllText(libraryPath, json);
+    }
+
+    // start the music with the game (calls song player)
+    public void StartMusic() {
+        if (selectedSong == null)
+        {
+            Debug.Log("Select a song first.");
+            return;
+        }
+
+        string audioFilePath = Path.Combine(Application.persistentDataPath, selectedSong.fileName);
+        Debug.Log(audioFilePath);
+        Debug.Log(File.Exists(audioFilePath));
+
+        if (!File.Exists(audioFilePath))
+        {
+            Debug.Log("Song file is missing: " + audioFilePath);
+            return;
+        }
+
+        SongPlayer(audioFilePath);
+        miniGameManager.CircleScheduler(selectedSong.timestamps, streamHandle);
+
+
     }
 }

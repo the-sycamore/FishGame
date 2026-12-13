@@ -1,6 +1,5 @@
 using ManagedBass;
 using ManagedBass.Fx;
-using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,6 +19,7 @@ public class MusicAnalyzer : MonoBehaviour
         }
 
         bool bpmAnalysisStart = false;
+        bool beatAnalysisStart = false;
 
         // caluclate length of song
         try
@@ -35,9 +35,13 @@ public class MusicAnalyzer : MonoBehaviour
             if (bpm <= 0) return -1f;
 
             // get beats
+            beatAnalysisStart = true;
             bool beatsFound = BassFx.BPMBeatDecodeGet(handle, 0, lengthSeconds, BassFlags.Default, (channel, beatPosition, user) => { detectedTimestamps.Add((float)beatPosition); });
 
-            if (!beatsFound) return -1f;
+            if (!beatsFound) {
+                Debug.Log(Bass.LastError);
+                return -1f;
+            }
 
             Debug.Log("Detected beats: " + timestamps.Count);
 
@@ -48,7 +52,7 @@ public class MusicAnalyzer : MonoBehaviour
 
             // release stream and analysis
             if (bpmAnalysisStart) BassFx.BPMFree(handle);
-            BassFx.BPMBeatFree(handle);
+            if (beatAnalysisStart) BassFx.BPMBeatFree(handle);
             Bass.StreamFree(handle);
 
         }
