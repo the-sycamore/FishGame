@@ -1,10 +1,9 @@
 using ManagedBass;
 using SimpleFileBrowser;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using static UnityEngine.Rendering.DebugUI;
+using UnityEngine.UI;
 
 public class MusicManager : MonoBehaviour
 {
@@ -13,6 +12,12 @@ public class MusicManager : MonoBehaviour
     int streamHandle = 0;
     [SerializeField] MusicAnalyzer musicAnalyzer;
     [SerializeField] MiniGameManager miniGameManager;
+
+    [SerializeField] private GameObject songRowPrefab;
+    [SerializeField] private Transform songListContent;
+    [SerializeField] private ToggleGroup songToggleGroup;
+    [SerializeField] private GameObject songSelectPopup;
+
 
     SongData selectedSong;
 
@@ -114,19 +119,45 @@ public class MusicManager : MonoBehaviour
     // when a song is selected to be played
     public void SongSelector() {
 
-        // for now select the first song in a non empty list of songs 
- 
-        if(songs.Count > 0) {
+        // destroy all game obj from last open
+        foreach (Transform child in songListContent)
+        {
+            child.gameObject.SetActive(false);
+            Destroy(child.gameObject);
+        }
 
-            selectedSong = songs[0];
-            Debug.Log("Selected song: " + selectedSong.title);
 
+        if (songs.Count > 0) {
 
-        } else {
+            songSelectPopup.SetActive(true);
+
+            // make a row in the selector UI for each song in lib
+            foreach (SongData song in songs)
+            {
+                GameObject row = Instantiate(songRowPrefab, songListContent);
+
+                row.GetComponentInChildren<Text>().text = song.title;
+
+                Toggle toggle = row.GetComponent<Toggle>();
+                toggle.group = songToggleGroup;
+                toggle.isOn = selectedSong != null && song.fileName == selectedSong.fileName;
+
+                toggle.onValueChanged.AddListener(isOn =>
+                {
+                    if (isOn) selectedSong = song;
+                });
+            }
+        }
+        else {
             Debug.Log("Import a song before selecting one.");
             return;
         }
 
+    }
+
+    public void CloseSongSelector()
+    {
+        songSelectPopup.SetActive(false);
     }
 
     // plays the song

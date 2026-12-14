@@ -40,6 +40,7 @@ public class MiniGameManager : MonoBehaviour
     public float lateWindowSeconds = 0.2f;
     public int beatsPerCircle = 4;
 
+    [SerializeField] private GameObject rewardPopup;
 
 
     void StartGame()
@@ -82,12 +83,31 @@ public class MiniGameManager : MonoBehaviour
         
     }
 
+    public void CloseReward()
+    {
+        rewardPopup.SetActive(false);
+    }
+
     // Update is called once per frame
     void Update()
     {
 
         if (songStreamHandle != 0)
         {
+            // checks if song stopped
+            if (Bass.ChannelIsActive(songStreamHandle) == PlaybackState.Stopped)
+            {
+                if (isGameStart)
+                    EndGame(); // remove any circle still on screen
+
+                songStreamHandle = 0; // prevents this block running every frame
+                Debug.Log("Song ended");
+
+                rewardPopup.SetActive(true);
+
+                return;
+            }
+
             long positionBytes = Bass.ChannelGetPosition(songStreamHandle);
 
             if (positionBytes >= 0)
